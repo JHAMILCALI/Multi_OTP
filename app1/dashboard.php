@@ -234,6 +234,11 @@ $fallos_hoy = $conn->query("SELECT COUNT(*) as cnt FROM auditoria WHERE DATE(fec
         <!-- Bienvenida y estado -->
         <div class="card">
             <h2>🎉 ¡Bienvenido!</h2>
+            <?php if (isset($_GET['error']) && $_GET['error'] === 'acceso_denegado'): ?>
+            <div style="background: #fee2e2; border-left: 4px solid #dc2626; padding: 12px; border-radius: 6px; margin-bottom: 12px; font-size: 0.9rem; color: #7f1d1d;">
+                ❌ <strong>Acceso denegado:</strong> Solo el administrador puede acceder a este módulo.
+            </div>
+            <?php endif; ?>
             <div class="success-box">
                 ✅ Has iniciado sesión con seguridad usando autenticación de dos factores.
             </div>
@@ -271,10 +276,12 @@ $fallos_hoy = $conn->query("SELECT COUNT(*) as cnt FROM auditoria WHERE DATE(fec
 
         <h3 style="margin-top: 20px; color: #1b2a41;">Gestión Bancaria</h3>
         <div class="module-grid">
+            <?php if ($_SESSION["usuario"] === "admin"): ?>
             <a href="usuarios.php" class="module-link">
                 👥 Gestionar Usuarios<br>
                 <small style="font-size: 0.8rem; opacity: 0.9;">(ABM de cuentas)</small>
             </a>
+            <?php endif; ?>
             <a href="transferencias.php" class="module-link">
                 💸 Transferencias<br>
                 <small style="font-size: 0.8rem; opacity: 0.9;">(Transacciones)</small>
@@ -283,10 +290,12 @@ $fallos_hoy = $conn->query("SELECT COUNT(*) as cnt FROM auditoria WHERE DATE(fec
 
         <h3 style="margin-top: 20px; color: #1b2a41;">Administración y Seguridad</h3>
         <div class="module-grid">
+            <?php if ($_SESSION["usuario"] === "admin"): ?>
             <a href="logs-viewer.php" class="module-link secondary">
                 🔍 Ver Auditoría<br>
                 <small style="font-size: 0.8rem; opacity: 0.9;">(Logs y eventos)</small>
             </a>
+            <?php endif; ?>
             <a href="logout.php" class="module-link danger">
                 🚪 Cerrar Sesión<br>
                 <small style="font-size: 0.8rem; opacity: 0.9;">(Logout)</small>

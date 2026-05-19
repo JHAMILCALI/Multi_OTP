@@ -7,6 +7,12 @@ if (!isset($_SESSION["usuario"])) {
     exit();
 }
 
+// Verificar que es administrador
+if ($_SESSION["usuario"] !== "admin") {
+    header("Location: dashboard.php?error=acceso_denegado");
+    exit();
+}
+
 $accion = isset($_GET["accion"]) ? $_GET["accion"] : "";
 $mensaje = "";
 $error = "";
