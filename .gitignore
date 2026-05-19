@@ -1,0 +1,5 @@
+@"
+windows/
+**/NUL
+app1/NUL
+"@ | Set-Content -Path .gitignore -Encoding ascii

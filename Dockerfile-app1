@@ -1,0 +1,34 @@
+FROM php:8.4-fpm
+
+# Instalar dependencias
+RUN apt-get update && apt-get install -y \
+    nginx \
+    curl \
+    wget \
+    mariadb-client-compat \
+    && docker-php-ext-install mysqli pdo pdo_mysql \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copiar configuración de PHP
+RUN echo "cgi.fix_pathinfo=0" >> /usr/local/etc/php/php.ini
+
+# Crear directorio de aplicación
+RUN mkdir -p /var/www/app1
+WORKDIR /var/www/app1
+
+# Copiar archivos de la aplicación
+COPY app1 /var/www/app1
+
+# Permisos
+RUN chown -R www-data:www-data /var/www/app1
+
+# Evitar conflicto "duplicate default server" con conf.d/default.conf
+RUN rm -f /etc/nginx/sites-enabled/default
+
+# Script para iniciar nginx y php-fpm
+RUN echo '#!/bin/bash\n\
+php-fpm -D\n\
+nginx -g "daemon off;"' > /start.sh && chmod +x /start.sh
+
+EXPOSE 80
+CMD ["/start.sh"]
