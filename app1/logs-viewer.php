@@ -8,6 +8,112 @@ if (!isset($_SESSION["usuario"])) {
     exit();
 }
 
+// MANEJO DE EXPORTACIÓN CSV
+if (isset($_GET['export']) && $_GET['export'] === 'csv') {
+    $filtros_export = [
+        'usuario' => isset($_GET['usuario']) ? trim($_GET['usuario']) : '',
+        'fecha' => isset($_GET['fecha']) ? trim($_GET['fecha']) : '',
+        'ip' => isset($_GET['ip']) ? trim($_GET['ip']) : '',
+        'modulo' => isset($_GET['modulo']) ? trim($_GET['modulo']) : '',
+        'accion' => isset($_GET['accion']) ? trim($_GET['accion']) : '',
+        'resultado' => isset($_GET['resultado']) ? trim($_GET['resultado']) : '',
+        'busca' => isset($_GET['busca']) ? trim($_GET['busca']) : ''
+    ];
+
+    $where = "WHERE 1=1";
+    $params = [];
+    $types = "";
+
+    if (!empty($filtros_export['usuario'])) {
+        $where .= " AND usuario LIKE ?";
+        $params[] = '%' . $filtros_export['usuario'] . '%';
+        $types .= 's';
+    }
+    if (!empty($filtros_export['fecha'])) {
+        $where .= " AND DATE(fecha_hora) = ?";
+        $params[] = $filtros_export['fecha'];
+        $types .= 's';
+    }
+    if (!empty($filtros_export['ip'])) {
+        $where .= " AND direccion_ip = ?";
+        $params[] = $filtros_export['ip'];
+        $types .= 's';
+    }
+    if (!empty($filtros_export['modulo'])) {
+        $where .= " AND modulo = ?";
+        $params[] = $filtros_export['modulo'];
+        $types .= 's';
+    }
+    if (!empty($filtros_export['accion'])) {
+        $where .= " AND accion = ?";
+        $params[] = $filtros_export['accion'];
+        $types .= 's';
+    }
+    if (!empty($filtros_export['resultado'])) {
+        $where .= " AND resultado = ?";
+        $params[] = $filtros_export['resultado'];
+        $types .= 's';
+    }
+    if (!empty($filtros_export['busca'])) {
+        $where .= " AND (descripcion LIKE ? OR datos_relevantes LIKE ?)";
+        $params[] = '%' . $filtros_export['busca'] . '%';
+        $params[] = '%' . $filtros_export['busca'] . '%';
+        $types .= 'ss';
+    }
+
+    $query = "SELECT * FROM auditoria $where ORDER BY fecha_hora DESC";
+    $stmt = $conn->prepare($query);
+    if (!empty($params)) {
+        $stmt->bind_param($types, ...$params);
+    }
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $registros = $result->fetch_all(MYSQLI_ASSOC);
+
+    // Generar CSV
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="auditoria_' . date('Y-m-d_H-i-s') . '.csv"');
+    
+    $output = fopen('php://output', 'w');
+    
+    // Encabezados
+    fputcsv($output, [
+        'ID',
+        'Fecha/Hora',
+        'Usuario',
+        'Sesión ID',
+        'Dirección IP',
+        'User Agent',
+        'Módulo',
+        'Acción',
+        'Resultado',
+        'Descripción',
+        'Tipo Evento',
+        'ID Registro Afectado'
+    ], ',');
+    
+    // Datos
+    foreach ($registros as $evento) {
+        fputcsv($output, [
+            $evento['id'],
+            $evento['fecha_hora'],
+            $evento['usuario'] ?? '-',
+            $evento['id_sesion'],
+            $evento['direccion_ip'],
+            $evento['user_agent'],
+            $evento['modulo'],
+            $evento['accion'],
+            $evento['resultado'],
+            $evento['descripcion'],
+            $evento['tipo_evento'],
+            $evento['id_registro_afectado'] ?? '-'
+        ], ',');
+    }
+    
+    fclose($output);
+    exit();
+}
+
 // Inicializar filtros
 $filtros = [
     'usuario' => isset($_GET['usuario']) ? trim($_GET['usuario']) : '',
@@ -715,9 +821,14 @@ function cerrarModal() {
 
 function exportarCSV() {
     const form = document.querySelector('form');
-    const url = new URL(window.location.href);
-    url.searchParams.set('export', 'csv');
-    window.location.href = url.toString();
+    const formData = new FormData(form);
+    
+    // Construir URL con parámetros
+    const params = new URLSearchParams(formData);
+    params.set('export', 'csv');
+    
+    // Descargar el archivo CSV
+    window.location.href = window.location.pathname + '?' + params.toString();
 }
 
 window.onclick = function(event) {
